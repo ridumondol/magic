@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cinematic Particle Universe</title>
+
+<style>
+
+body{
+margin:0;
+overflow:hidden;
+background:radial-gradient(circle,#020210,#000);
+font-family:Segoe UI;
+}
+
+canvas{
+display:block;
+}
+
+#panel{
+position:absolute;
+top:20px;
+left:20px;
+color:white;
+background:rgba(0,0,0,0.35);
+backdrop-filter:blur(12px);
+padding:14px 18px;
+border-radius:12px;
+border:1px solid rgba(255,255,255,0.15);
+font-size:14px;
+line-height:1.6;
+}
+
+video{
+display:none;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="panel">
+<b>✨ Cinematic Particle Universe</b><br><br>
+
+Move Hand → Move Universe<br>
+Pinch → Expand Particles<br><br>
+
+1 ❤️ Heart<br>
+2 🌸 Flower<br>
+3 🪐 Saturn<br>
+4 🎆 Firework<br>
+5 🌌 Galaxy
+</div>
+
+<video id="video" autoplay playsinline></video>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+
+<script>
+
+let scene,camera,renderer;
+let particles,geometry,material;
+
+const count=12000;
+
+let targetX=0,targetY=0;
+let handX=0,handY=0;
+let pinch=0;
+
+init();
+animate();
+startHandTracking();
+
+function init(){
+
+scene=new THREE.Scene();
+
+camera=new THREE.PerspectiveCamera(
+70,
+window.innerWidth/window.innerHeight,
+0.1,
+1000
+);
+
+camera.position.z=8;
+
+renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setPixelRatio(window.devicePixelRatio);
+
+document.body.appendChild(renderer.domElement);
+
+geometry=new THREE.BufferGeometry();
+
+let positions=new Float32Array(count*3);
+let colors=new Float32Array(count*3);
+
+for(let i=0;i<count;i++){
+
+let i3=i*3;
+
+positions[i3]=(Math.random()-0.5)*8;
+positions[i3+1]=(Math.random()-0.5)*8;
+positions[i3+2]=(Math.random()-0.5)*8;
+
+colors[i3]=Math.random();
+colors[i3+1]=Math.random();
+colors[i3+2]=1;
+
+}
+
+geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
+geometry.setAttribute("color",new THREE.BufferAttribute(colors,3));
+
+material=new THREE.PointsMaterial({
+size:0.03,
+vertexColors:true,
+transparent:true,
+opacity:0.95,
+blending:THREE.AdditiveBlending
+});
+
+particles=new THREE.Points(geometry,material);
+
+scene.add(particles);
+
+createGalaxy();
+
+window.addEventListener("keydown",(e)=>{
+
+if(e.key==="1")createHeart();
+if(e.key==="2")createFlower();
+if(e.key==="3")createSaturn();
+if(e.key==="4")createFirework();
+if(e.key==="5")createGalaxy();
+
+});
+
+window.addEventListener("resize",resize);
+
+}
+
+function createHeart(){
+
+let pos=geometry.attributes.position.array;
+
+for(let i=0;i<count;i++){
+
+let t=Math.random()*Math.PI*2;
+
+let x=16*Math.pow(Math.sin(t),3);
+let y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+
+x*=0.05;
+y*=0.05;
+
+let i3=i*3;
+
+pos[i3]=x;
+pos[i3+1]=y;
+pos[i3+2]=(Math.random()-0.5)*2;
+
+}
+
+geometry.attributes.position.needsUpdate=true;
+
+}
+
+function createFlower(){
+
+let pos=geometry.attributes.position.array;
+
+for(let i=0;i<count;i++){
+
+let a=Math.random()*Math.PI*2;
+let r=Math.sin(a*6);
+
+let i3=i*3;
+
+pos[i3]=r*Math.cos(a)*2;
+pos[i3+1]=r*Math.sin(a)*2;
+pos[i3+2]=(Math.random()-0.5);
+
+}
+
+geometry.attributes.position.needsUpdate=true;
+
+}
+
+function createSaturn(){
+
+let pos=geometry.attributes.position.array;
+
+for(let i=0;i<count;i++){
+
+let a=Math.random()*Math.PI*2;
+let r=3+Math.random()*0.5;
+
+let i3=i*3;
+
+pos[i3]=Math.cos(a)*r;
+pos[i3+1]=(Math.random()-0.5)*0.4;
+pos[i3+2]=Math.sin(a)*r;
+
+}
+
+geometry.attributes.position.needsUpdate=true;
+
+}
+
+function createFirework(){
+
+let pos=geometry.attributes.position.array;
+
+for(let i=0;i<count;i++){
+
+let r=Math.random()*3;
+let t=Math.random()*Math.PI*2;
+let p=Math.random()*Math.PI;
+
+let i3=i*3;
+
+pos[i3]=r*Math.sin(p)*Math.cos(t);
+pos[i3+1]=r*Math.sin(p)*Math.sin(t);
+pos[i3+2]=r*Math.cos(p);
+
+}
+
+geometry.attributes.position.needsUpdate=true;
+
+}
+
+function createGalaxy(){
+
+let pos=geometry.attributes.position.array;
+
+for(let i=0;i<count;i++){
+
+let angle=Math.random()*12;
+let radius=Math.random()*4;
+
+let i3=i*3;
+
+pos[i3]=Math.cos(angle)*radius;
+pos[i3+1]=(Math.random()-0.5)*0.5;
+pos[i3+2]=Math.sin(angle)*radius;
+
+}
+
+geometry.attributes.position.needsUpdate=true;
+
+}
+
+function animate(){
+
+requestAnimationFrame(animate);
+
+handX += (targetX-handX)*0.07;
+handY += (targetY-handY)*0.07;
+
+particles.position.x=handX*4;
+particles.position.y=-handY*4;
+
+particles.rotation.y+=0.0015;
+particles.rotation.x+=0.0007;
+
+particles.scale.setScalar(1+pinch*4);
+
+/* cinematic color shift */
+
+let hue=(Date.now()*0.00015)%1;
+material.color.setHSL(hue,1,0.6);
+
+/* cinematic camera float */
+
+camera.position.x=Math.sin(Date.now()*0.0002)*0.6;
+camera.position.y=Math.cos(Date.now()*0.0002)*0.4;
+
+renderer.render(scene,camera);
+
+}
+
+function resize(){
+
+camera.aspect=window.innerWidth/window.innerHeight;
+camera.updateProjectionMatrix();
+
+renderer.setSize(window.innerWidth,window.innerHeight);
+
+}
+
+function startHandTracking(){
+
+const video=document.getElementById("video");
+
+const hands=new Hands({
+locateFile:(file)=>{
+return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+}
+});
+
+hands.setOptions({
+maxNumHands:1,
+modelComplexity:1,
+minDetectionConfidence:0.7,
+minTrackingConfidence:0.7
+});
+
+hands.onResults(results=>{
+
+if(results.multiHandLandmarks.length>0){
+
+let lm=results.multiHandLandmarks[0];
+
+let index=lm[8];
+let thumb=lm[4];
+
+targetX=index.x-0.5;
+targetY=index.y-0.5;
+
+let dx=index.x-thumb.x;
+let dy=index.y-thumb.y;
+
+let dist=Math.sqrt(dx*dx+dy*dy);
+
+pinch=Math.max(0,0.12-dist)*7;
+
+}
+
+});
+
+const cam=new Camera(video,{
+onFrame:async()=>{
+await hands.send({image:video});
+},
+width:640,
+height:480
+});
+
+cam.start();
+
+}
+
+</script>
+
+</body>
+</html>
